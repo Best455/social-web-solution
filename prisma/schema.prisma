@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  balanceKobo  Int      @default(0)
+  createdAt    DateTime @default(now())
+  orders       Order[]
+  tickets      Ticket[]
+  transactions Transaction[]
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  category    String
+  priceNgn    Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orders      Order[]
+  tenantId    String?
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id])
+  @@index([active, category])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  serviceId   String
+  service     Service     @relation(fields: [serviceId], references: [id])
+  targetUrl   String
+  notes       String      @default("")
+  quantity    Int         @default(1)
+  amountKobo  Int
+  status      OrderStatus @default(PENDING)
+  providerRef String?
+  tenantId    String?
+  tenant      Tenant?     @relation(fields: [tenantId], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  @@index([userId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id])
+  reference   String            @unique
+  amountKobo  Int
+  type        TransactionType
+  status      PaymentStatus     @default(PENDING)
+  createdAt   DateTime          @default(now())
+}
+
+model Ticket {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Tenant {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  ownerEmail        String
+  passwordHash      String
+  supportPhone      String?
+  paystackSecretEnc String?
+  expiresAt         DateTime
+  active             Boolean  @default(true)
+  services          Service[]
+  orders            Order[]
+  createdAt         DateTime @default(now())
+}
+
+model MarketplaceItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String
+  priceNgn    Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model MenuLink {
+  id       String  @id @default(cuid())
+  label    String
+  url      String
+  position Int     @default(0)
+  active   Boolean @default(true)
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+enum OrderStatus { PENDING IN_PROGRESS COMPLETED CANCELLED }
+enum TransactionType { DEPOSIT ORDER_REFUND }
+enum PaymentStatus { PENDING SUCCESS FAILED }
+enum TicketStatus { OPEN ANSWERED CLOSED }

@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+export async function requireAdmin() { const s = await getSession(); if (!s || s.role !== "admin") return { account: null, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }; const account = await prisma.admin.findUnique({ where: { id: s.id }, select: { id: true, email: true } }); if (!account) return { account: null, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }; return { account, response: null }; }
+export async function requireUser() { const s = await getSession(); if (!s || s.role !== "user") return { account: null, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }; const account = await prisma.user.findUnique({ where: { id: s.id }, select: { id: true, email: true, balanceKobo: true } }); if (!account) return { account: null, response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }; return { account, response: null }; }
